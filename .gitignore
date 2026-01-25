@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.idea/
+.vscode/
+.ipynb_checkpoints/
+data/
+models/
+*.csv
+*.json
+*.bin
+*.safetensors
+*.pt
