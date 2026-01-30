@@ -1,298 +1,185 @@
+import json
 import pandas as pd
 import random
-import itertools
-import os
 import re
-
-
-# ==========================================
-# 1. OUTILS DE TRAITEMENT (DATA AUGMENTATION)
-# ==========================================
-def arabizi_to_latin(text):
-    """
-    Transforme les chiffres Arabizi en lettres pour augmenter le dataset.
-    Ex: "n3adi" -> "naadi", "wa9tech" -> "waktech"
-    """
-    replacements = {'3': 'a', '5': 'kh', '7': 'h', '9': 'k', '8': 'gh', '2': 'a', '4': 'dh'}
-    normalized = text
-    for digit, letter in replacements.items():
-        normalized = normalized.replace(digit, letter)
-    return normalized
-
+import unicodedata
 
 # ==========================================
-# 2. COMPOSANTS DE PHRASES
+# 1. CONFIGURATION
 # ==========================================
-
-# Compléments d'objet (ce qu'on achète/veut)
-COMPLEMENTS = {
-    "LATIN": [
-        "l commande", "l article", "l produit", "ka3ba", "l pack", "hedha", "sel3a",
-        "la commande", "ce produit", "cet article", "le colis", "ça",
-        "this product", "the order", "my purchase", "2 pièces", "cmd", "cmnd", "cette robe"
-    ],
-    "ARABIC": [
-        "الكوموند", "المنتوج", "القطعة", "البضاعة", "هذا", "الباك", "السلعة",
-        "الطلب", "قضيتي", "حقي", "كعبتين", "الطلبية"
-    ]
+TARGET_PER_CLASS = 3500  # Objectif MAX (on s'arrêtera avant si pas assez de données uniques)
+OUTPUT_FILE = "train_v8_unique.json"
+FILES_TO_LOAD = {
+    "V4": "train_v4_final.json",  # Données humaines
+    "V7": "train_v7_normalized.json"  # Données synthétiques
 }
 
-# Formules de politesse (pour le réalisme)
-POLITENESS = {
-    "LATIN": ["", "svp", "brabi", "aman", "3aychek", "please", "s'il vous plait", "merci", "thx", "yar7am waldik",
-              "bleh", "plz", "sahbi"],
-    "ARABIC": ["", "يرحم والديك", "عيشك", "بربي", "أمان", "شكرا", "بالله", "يعيشك", "يا خويا"]
+print("🚀 Démarrage de la fusion V8 (Strictement Unique)...")
+
+
+# ==========================================
+# 2. OUTILS
+# ==========================================
+def clean_text(text):
+    """Nettoyage léger préversant l'Arabe."""
+    if not isinstance(text, str): return str(text)
+    text = unicodedata.normalize('NFKC', text)
+    text = text.lower()
+    # On garde lettres, chiffres et espaces. On vire la ponctuation excessive.
+    text = re.sub(r'[^\w\s]', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    return text
+
+
+def add_realistic_typos(text):
+    """Simule des fautes sur 15% des phrases."""
+    if len(text) < 5 or random.random() > 0.15:
+        return text
+    chars = list(text)
+    idx = random.randint(0, len(chars) - 2)
+    error_type = random.choice(['swap', 'drop', 'repeat'])
+    if error_type == 'swap':
+        chars[idx], chars[idx + 1] = chars[idx + 1], chars[idx]
+    elif error_type == 'drop':
+        chars.pop(idx)
+    elif error_type == 'repeat':
+        chars.insert(idx, chars[idx])
+    return "".join(chars)
+
+
+# ==========================================
+# 3. GÉNÉRATEUR ARABE (Unique)
+# ==========================================
+ARABIC_VOCAB = {
+    "ASK_PRICE": ["بقداش", "بكم", "سوم", "قداش السوم", "شحال", "اعطيني السوم", "السعر بربي", "بقداش هذا",
+                  "غالي ولا رخيص"],
+    "ORDER_PRODUCT": ["نحب نشري", "عديلي كومند", "صبلي", "نحب نعدي", "حاجتي بهذا", "احجزلي", "ابعثلي كعبة", "نخلص كاش"],
+    "ASK_LOCATION": ["وين", "وين المحل", "العنوان", "وين جاين", "الموقع", "ابعتلي اللوكيشن", "فين البلاصة"],
+    "ASK_AVAILABILITY": ["موجود", "فما منو", "مزالت كاينة", "متوفر", "فما تاي", "فما نوار", "عندكم منو"],
+    "ASK_DELIVERY": ["توصيل", "وقتاش يوصل", "ليفرزون", "قداش التوصيل", "يوصل للجنوب", "وينو الليفرور", "المانة وصلت؟"],
+    "COMPLAINT": ["مسروقة", "مكسرة", "غالطة", "سلعة حموم", "رجعلي فلوسي", "تحيل", "ما عجبتنيش", "وينهم فلوسي"],
+    "ASK_DISCOUNT": ["ساعدني", "نقصلي", "غالية", "سوم غالي", "اعملي سوم", "فما صولد", "بروموسيون"],
+    "CANCEL_ORDER": ["بطلت", "نحب نبطل", "إلغاء", "فسخ الكومند", "ما تبعثش", "سامحني بطلت"],
+    "NOISE": ["سلام", "مرحبا", "عسلامة", "شكرا", "ربي يعينك", "باهي", "اوكي", "صحة", "مبروك"]
 }
 
-# Introductions (Salutations)
-INTROS = {
-    "LATIN": ["", "salem", "bonjour", "hi", "slt", "bjr", "3aslema", "brabi", "salam", "cc", "coucou", "slm", "aslema"],
-    "ARABIC": ["", "السلام", "سلام", "أهلا", "عسلامة", "بربي", "صباح الخير"]
-}
+arabic_list = []
+seen_arabic = set()  # Pour éviter les doublons dans la génération
+
+print("👳 Génération Arabe (Unique)...")
+for label, phrases in ARABIC_VOCAB.items():
+    count = 0
+    # On essaie de générer jusqu'à 600 phrases uniques par classe
+    attempts = 0
+    while count < 600 and attempts < 3000:
+        attempts += 1
+        base = random.choice(phrases)
+        politesse = random.choice(["يرحم والديك", "عيشك", "بربي", "خويا", ""])
+
+        if random.random() > 0.5:
+            text = f"{base} {politesse}".strip()
+        else:
+            text = f"{politesse} {base}".strip()
+
+        clean_t = clean_text(text)
+
+        # Vérification unicité
+        if clean_t not in seen_arabic:
+            arabic_list.append({"text": clean_t, "label": label})
+            seen_arabic.add(clean_t)
+            count += 1
+
+df_arabic = pd.DataFrame(arabic_list)
+print(f"   -> {len(df_arabic)} phrases arabes uniques générées.")
 
 # ==========================================
-# 3. LE CERVEAU (VOCABULAIRE ROBUSTE V2)
+# 4. CHARGEMENT & DÉDOUBLONNAGE
 # ==========================================
-VOCAB = {
-    "ASK_PRICE": {
-        "LATIN": {
-            "core": [
-                # Standard
-                "b 9adeh", "9adech soum", "c'est à combien", "prix", "soumha",
-                "chnowa soum", "c'est combien", "how much", "price please", "cost",
-                # "Sale" / Abrégé
-                "b9adeh", "b 9ade", "b9adé", "prix stp", "c cb", "9adeh", "soum", "prx"
-            ],
-            "comp": ["tawa", "livraison incluse ?", "le tout", "melle5er", "with shipping", "total", "mel le5er",
-                     "sans livraison"]
-        },
-        "ARABIC": {
-            "core": ["بقداش", "قداش السوم", "السوم", "على قداش", "البري قداش", "كم السعر", "بكم", "السعر"],
-            "comp": ["توة", "بالتوصيل ؟", "الكل", "من لخر", "مع التوصيل"]
-        }
-    },
 
-    "ASK_DISCOUNT": {
-        "LATIN": {
-            "core": [
-                # Standard
-                "sa3edni", "a3melli soum", "na9esli", "taya7li", "fama remise",
-                "une remise", "un rabais", "c'est trop cher", "lower the price",
-                # "Sale" / Émotionnel / Implicite
-                "ghalya barcha", "soumha nar", "barcha flous", "sa3dni", "rmise",
-                "zid sa3edni", "trop cher", "ghalya", "n9osli", "yesser ghalya"
-            ],
-            "comp": ["fiha", "fel soum", "chwaya", "fi l commande", "rani client", "bech nechri barcha",
-                     "loyal customer", "zaweli"]
-        },
-        "ARABIC": {
-            "core": ["ساعدني", "نقصلي", "فما رميز", "طيحلي", "غالية برشا", "اعملي سوم", "فمش بروموسيون", "سومها طالع",
-                     "غالية", "نار", "برشا"],
-            "comp": ["في السوم", "شوية", "راني كليون", "في الكومند", "باش نشري برشا", "عاللاخر"]
-        }
-    },
+# A. Chargement V4 (Humain)
+try:
+    with open(FILES_TO_LOAD["V4"], 'r', encoding='utf-8') as f:
+        df_v4 = pd.DataFrame(json.load(f))
+    df_v4['text'] = df_v4['text'].apply(clean_text)
+    # Dédoublonnage V4
+    before = len(df_v4)
+    df_v4 = df_v4.drop_duplicates(subset=['text'])
+    print(f"📂 V4 chargé : {len(df_v4)} uniques (supprimé {before - len(df_v4)} doublons).")
+except:
+    df_v4 = pd.DataFrame(columns=['text', 'label'])
+    print("⚠️ V4 non trouvé.")
 
-    "ORDER_PRODUCT": {
-        "LATIN": {
-            "core": [
-                # 1. Français / Arabizi Correct
-                "n3adi commande", "n7eb nechri", "je prends", "nconfirmé",
-                "jibouli", "reservation", "livrili", "khalliheli",
-                "nsob flous", "flousi 7adhra", "je commande", "i want to order",
-                "buy this", "passer commande",
-
-                # 2. Le "Vrai" Tunisien (SMS / Typos / Abréviations) - CRITIQUE POUR V2
-                "nhb nchri", "n7b nechri", "bch n3adi", "nadi", "naadi", "n3di",
-                "nheb cmd", "n7eb cmd", "n3adi cmd", "cmd", "je veux cmd",
-                "cmnd", "comande", "comnd", "cmande", "cmnt", "command",
-                "bch ne5ou", "nheb nekhou", "nhb nekhou", "reserver", "versilkom"
-            ],
-            "comp": ["tawa", "2 pièces", "sur place", "par poste", "à domicile", "via post", "now",
-                     "mon argent est prêt", "suite", "vite"]
-        },
-        "ARABIC": {
-            "core": ["نعدي كومند", "نحب نشري", "جيبولي", "نخلصك", "احجزلي", "خبيها", "نشري", "فلوسي حاضرة", "صبيتلكم",
-                     "باش نعدي", "نعدي طلبية", "صبلي"],
-            "comp": ["توة", "كعبتين", "بالبوسطة", "عالحساب", "للدار", "توا"]
-        }
-    },
-
-    "CANCEL_ORDER": {
-        "LATIN": {
-            "core": ["batalet", "annuli", "n7eb nalghi", "ma3adech n7eb", "fasakh", "supprime", "ne l'envoie pas",
-                     "sayé chrit", "j'annule", "annuler la commande", "je ne veux plus", "cancel order",
-                     "delete my order"],
-            "comp": ["l order", "kol chay", "mon achat", "la demande", "c'est bon", "dsl", "tout de suite", "désolé",
-                     "finalement non", "right now", "stop"]
-        },
-        "ARABIC": {
-            "core": ["بطلت", "فسخ", "نحب نلغي", "معادش نحب", "انولي", "وقف", "ما تبعثش", "إلغاء", "بطلنا"],
-            "comp": ["الكومند", "الطلب", "كل شي", "شريت صايي", "سامحني", "الطلبية", "توة"]
-        }
-    },
-
-    "ASK_LOCATION": {
-        "LATIN": {
-            "core": [
-                # Standard
-                "win", "winjeyin", "l adresse", "localisation", "boutique",
-                "emplacement", "blasa", "winkom", "win tosknou", "c'est où",
-                "votre adresse", "où êtes vous", "le magasin", "where", "location",
-                # "Sale"
-                "adr", "addresse", "local", "gps", "win jaia", "site", "place"
-            ],
-            "comp": ["beldhabet", "fi tounes ?", "exactement", "mta3kom", "fi sousse ?", "gps", "centre ville",
-                     "à tunis", "votre local", "sur maps", "adresse exacte", "city"]
-        },
-        "ARABIC": {
-            "core": ["وين", "العنوان", "لوكاليزاسيون", "وين جايين", "المحل", "البلاصة", "وينكم", "موقعكم", "بلاصة"],
-            "comp": ["بالظبط", "متاعكم", "وين تسكنو", "في تونس", "المقر", "في سوسة"]
-        }
-    },
-
-    "ASK_AVAILABILITY": {
-        "LATIN": {
-            "core": ["dispo", "mawjoud", "fama", "mazel", "stock", "thama", "reste", "en stock", "3andkom", "fammech",
-                     "disponible", "il en reste", "vous avez", "available", "do you have", "is there", "any left",
-                     "out of stock"],
-            "comp": ["menou ?", "taille", "couleur", "kima photo", "ce modèle", "maintenant", "en magasin", "right now",
-                     "in store"]
-        },
-        "ARABIC": {
-            "core": ["موجود", "فما", "مازال", "عندكم", "فمة", "متوفر", "فمش", "في الستوك", "بقي"],
-            "comp": ["منو", "قياس", "لون", "كيما الفوطو"]
-        }
-    },
-
-    "ASK_DELIVERY": {
-        "LATIN": {
-            "core": [
-                # Standard
-                "wa9tech tousel", "fama livraison", "b9adeh livraison", "touslou",
-                "chnowa frais", "winou l colis", "tawsil", "livraison à",
-                "c'est quand la livraison", "frais de port", "vous livrez à",
-                # Cas limites / Confusions fréquentes
-                "winou l produit", "retard", "livraison", "wa9tech", "chniya livraison", "win weslet"
-            ],
-            "comp": ["l gabes", "l tounes", "l dar", "l commande", "fisa3", "l sousse", "3al blasa", "domicile",
-                     "sousse", "tunis", "combien", "gratuit", "rapidement"]
-        },
-        "ARABIC": {
-            "core": ["وقتاش توصل", "فمة توصيل", "قداش التوصيل", "توصلو", "وين وصلت", "التوصيل مجاني", "سعر التوصيل",
-                     "وينو المنتوج"],
-            "comp": ["لصفاقس", "للدار", "الكوموند", "لجنوب", "توة", "لبنزرت"]
-        }
-    },
-
-    "COMPLAINT": {
-        "LATIN": {
-            # CORRECTION MAJEURE V2 : Distinction sémantique "Flous"
-            "core": [
-                "mkasra", "ghalta", "ma wesletch", "retard", "mouch kima", "t7ayel",
-                "arnaque", "raja3li flousi", "catastrophe", "sra9touni", "winhom flousi",
-                "cassé", "pas reçu", "rend l'argent", "scam", "refund", "flousi mchet 7ram",
-                "klelouli 3argi", "degoutage", "ya sra9"
-            ],
-            "comp": ["l commande", "sel3a", "l photo", "barcha", "3alekher", "yezzi", "winou l livreur", "flousi",
-                     "mon argent", "qualité nulle", "service client", "disappointed"]
-        },
-        "ARABIC": {
-            "core": ["مكسرة", "غالطة", "روطار", "تحيل", "مش كيما", "رجعلي فلوسي", "سلعة خايبة", "غشة", "كارثة", "سرقة",
-                     "ويني فلوسي", "فلوسي مشات حرام", "يا سارق"],
-            "comp": ["السلعة", "برشا", "عللخر", "ياخي وينكم", "الكومند", "فلوسي", "توة", "الليفرور"]
-        }
-    }
-}
-
-# Phrases "poubelle" pour apprendre au modèle à ignorer le hors-sujet
-NOISE_PHRASES = [
-    "cv", "ca va", "tu es robot", "bot", "hhh", "lol", "mdr", "visca barca", "real madrid",
-    "taraji", "club", "foot", "meteo", "chnowa ta3mel", "tu es beau", "mariage", "politique",
-    "bonjour", "salem", "coucou", "hi", "bye", "bonne nuit", "ok", "d'accord", "merci",
-    "bien", "non", "oui", "haha", "??", "!!!", "nheb norkod", "fama match", "t'es qui",
-    "good morning", "how are you", "spam", "test", "123", "quoi", "pk", "mela s5ana",
-    "antirobot", "chnowa rayek", "winek", "ça roule", "what's up", "chokran"
-]
-
+# B. Chargement V7 (Synthétique)
+try:
+    with open(FILES_TO_LOAD["V7"], 'r', encoding='utf-8') as f:
+        df_v7 = pd.DataFrame(json.load(f))
+    # Dédoublonnage V7
+    before = len(df_v7)
+    df_v7 = df_v7.drop_duplicates(subset=['text'])
+    print(f"📂 V7 chargé : {len(df_v7)} uniques (supprimé {before - len(df_v7)} doublons).")
+except:
+    raise Exception("Il faut le fichier V7 !")
 
 # ==========================================
-# 4. GÉNÉRATEUR
+# 5. FUSION STRICTE (SANS DUPLICATION)
 # ==========================================
-def generate_multilingual_dataset(target_per_class=1500):
-    dataset = []
-    print(f"🚀 Génération du Dataset V2 (Mode Robuste)...")
+final_frames = []
+labels = df_v7['label'].unique()
 
-    for label, script_data in VOCAB.items():
-        print(f"   - Traitement de {label}...")
-        generated_unique = set()
+print("⚗️ Fusion intelligente (Priorité: Humain > Arabe > Synthétique)...")
 
-        target_per_script_block = int(target_per_class / 2)
+for label in labels:
+    # 1. On prend tout le V4 unique
+    sub_v4 = df_v4[df_v4['label'] == label]
 
-        for script_type, phrases in script_data.items():
+    # 2. On prend tout l'Arabe unique
+    sub_ara = df_arabic[df_arabic['label'] == label]
 
-            compatible_intros = INTROS[script_type]
-            compatible_politeness = POLITENESS[script_type]
-            compatible_objects = COMPLEMENTS[script_type]
+    # 3. On calcule ce qu'il reste à combler
+    current_count = len(sub_v4) + len(sub_ara)
+    missing = TARGET_PER_CLASS - current_count
 
-            # Fusion des compléments spécifiques et génériques
-            all_complements = phrases["comp"] + compatible_objects
+    # 4. On prend le V7 (Synthétique)
+    sub_v7 = df_v7[df_v7['label'] == label]
 
-            # Création des combinaisons (Cartesian Product)
-            combinations = list(itertools.product(
-                compatible_intros, phrases["core"], all_complements, compatible_politeness
-            ))
-            random.shuffle(combinations)
+    # LOGIQUE ANTI-DOUBLON :
+    # On ne prend QUE ce qui est disponible dans V7 jusqu'à la limite.
+    # Si missing > len(sub_v7), on prend tout sub_v7 et on s'arrête (pas de clonage).
+    take_n = min(missing, len(sub_v7))
 
-            count = 0
-            for intro, core, comp, pol in combinations:
-                if count >= target_per_script_block:
-                    break
+    if take_n > 0:
+        # On prend les 'take_n' premières phrases de V7
+        fill_v7 = sub_v7.head(take_n).copy()
 
-                parts = [intro, core, comp, pol]
-                text = " ".join([p for p in parts if p.strip()])
-                text = " ".join(text.split())
+        # On ajoute les fautes de frappe UNIQUEMENT sur cette partie synthétique
+        fill_v7['text'] = fill_v7['text'].apply(add_realistic_typos)
 
-                if text not in generated_unique:
-                    dataset.append({"text": text, "label": label})
-                    generated_unique.add(text)
-                    count += 1
+        combined = pd.concat([sub_v4, sub_ara, fill_v7])
+    else:
+        # On a déjà assez de données humaines/arabes
+        combined = pd.concat([sub_v4, sub_ara])
 
-                # Data Augmentation (Transformation Arabizi -> Latin)
-                # Utile pour apprendre "n3adi" ET "naadi"
-                if script_type == "LATIN" and any(c.isdigit() for c in text):
-                    text_latin = arabizi_to_latin(text)
-                    if text_latin != text and text_latin not in generated_unique:
-                        dataset.append({"text": text_latin, "label": label})
-                        generated_unique.add(text_latin)
+    # Ultime sécurité : on redédoublonne le tout pour cette classe
+    combined = combined.drop_duplicates(subset=['text'])
 
-    # Ajout du NOISE (Bruit)
-    print(f"   - Génération du NOISE...")
-    for _ in range(int(target_per_class)):
-        text = random.choice(NOISE_PHRASES)
-        dataset.append({"text": text, "label": "NOISE"})
-
-    df = pd.DataFrame(dataset)
-    # Mélange final
-    df = df.sample(frac=1).reset_index(drop=True)
-    return df
-
+    final_frames.append(combined)
+    print(f"   -> {label} : {len(combined)} phrases uniques.")
 
 # ==========================================
-# 5. EXÉCUTION
+# 6. EXPORT
 # ==========================================
-if __name__ == "__main__":
-    # Génération
-    df_final = generate_multilingual_dataset(target_per_class=1500)
+df_final = pd.concat(final_frames).sample(frac=1).reset_index(drop=True)
 
-    # Chemin de sauvegarde
-    output_path = os.path.join("..\..\data", "manual", "train_v3_multilingual.json")
-    if not os.path.exists(os.path.dirname(output_path)):
-        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+# Vérification finale
+duplicates = df_final.duplicated(subset=['text']).sum()
+if duplicates > 0:
+    print(f"⚠️ Attention : {duplicates} doublons trouvés (suppression...)")
+    df_final = df_final.drop_duplicates(subset=['text'])
 
-    df_final.to_json(output_path, orient="records", force_ascii=False, indent=4)
+df_final.to_json(OUTPUT_FILE, orient='records', force_ascii=False, indent=4)
 
-    print("\n" + "=" * 50)
-    print(f" DATASET V2 GÉNÉRÉ AVEC SUCCÈS !")
-    print(f" Fichier : {output_path}")
-    print(f" Total : {len(df_final)} phrases")
-    print("=" * 50)
+print("=" * 50)
+print(f"🏆 DATASET V8 UNIQUE GÉNÉRÉ : {OUTPUT_FILE}")
+print(f"📊 Total : {len(df_final)} phrases.")
+print(f"✨ Doublons : 0 (Garanti)")
+print("=" * 50)
