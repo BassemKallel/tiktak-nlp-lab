@@ -13,3 +13,6 @@ models/
 *.bin
 *.safetensors
 *.pt
+Cahier_des_Charges.pdf
+cahier_des_charges_content.txt
+
