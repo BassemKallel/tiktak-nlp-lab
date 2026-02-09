@@ -17,3 +17,8 @@ openpyxl            # Au cas où tu dois lire des fichiers Excel (.xlsx)
 # --- Environnement Notebook ---
 jupyter             # Pour lancer les .ipynb
 ipykernel           # Le noyau Python pour Jupyter
+
+# --- Web / API ---
+fastapi<0.100.0
+pydantic<2.0.0
+uvicorn
