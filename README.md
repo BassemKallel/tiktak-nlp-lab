@@ -11,9 +11,9 @@ Classification d'intention de messages e-commerce en **dialecte tunisien (arabiz
 | TunBERT (fine-tuné) | 73,70 % | 65,77 % | 72,53 % |
 | **Baseline TF-IDF + régression logistique** | 86,38 % | 85,82 % | 86,34 % |
 
-Exécution sur GPU avec la graine 42, une seule fois. Détail par classe, versions et hyperparamètres : [`reports/results.json`](reports/results.json).
+Exécution sur GPU avec la graine 42, une seule fois. Détail par classe, versions et hyperparamètres : [`reports/run1_results.json`](reports/run1_results.json).
 
-![Matrice de confusion de TunBERT sur le test](reports/confusion_matrix.png)
+![Matrice de confusion de TunBERT sur le test](reports/run1_confusion_matrix.png)
 
 Les confusions les plus fréquentes de TunBERT sont `CONFIRM_DENY` prédit `INFORM_INFO` (97 messages sur 321) et `GREETING` prédit `CONFIRM_DENY` (56 sur 295). La classe `NOISE`, la plus rare, n'est jamais prédite par TunBERT ; la baseline n'en retrouve que 40 %.
 
