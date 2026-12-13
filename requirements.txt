@@ -3,7 +3,6 @@ torch               # Le moteur de calcul (PyTorch)
 transformers==5.0.0     # Pour utiliser TunBERT (Hugging Face)
 datasets==5.2.0     # Pour gérer les données facilement
 accelerate==1.12.0  # Optimisation de l'entraînement (Requis par Trainer)
-evaluate            # Pour calculer la précision (Accuracy)
 
 # --- Data Science ---
 pandas              # Pour lire les CSV et manipuler les tableaux

@@ -1,114 +1,98 @@
-# 🧪 TikTak NLP Lab (PoC)
+# 🧪 TikTak NLP Lab
 
-Bienvenue dans le laboratoire de R&D pour le projet **TikTak Bot**.
-Ce dépôt est dédié à l'expérimentation, au nettoyage des données et au Fine-Tuning du modèle **TunBERT**.
+Classification d'intention de messages e-commerce en **dialecte tunisien (arabizi)**, par fine-tuning de [TunBERT](https://huggingface.co/tunis-ai/TunBERT).
 
-## 🎯 Objectif
-Créer un modèle de classification d'intention (Intent Classification) capable de comprendre le **dialecte tunisien (Arabizi)** dans un contexte E-commerce.
+## 🎯 Les 15 intentions
 
-**Pipeline Scientifique :**
-1.  **Bootstrap :** Entraînement initial sur un petit dataset manuel (Cold Start).
-2.  **Active Learning :** Utilisation du modèle V0 pour pré-étiqueter les données réelles de l'entreprise.
-3.  **Fine-Tuning Final :** Entraînement robuste sur le dataset fusionné et nettoyé.
+`ASK_ADVICE` · `ASK_AVAILABILITY` · `ASK_DELIVERY` · `ASK_DETAILS` · `ASK_DISCOUNT` · `ASK_LOCATION` · `ASK_PRICE` · `CANCEL_ORDER` · `COMPLAINT` · `CONFIRM_DENY` · `GREETING` · `INFORM_INFO` · `NOISE` · `ORDER_PRODUCT` · `TRACK_ORDER`
 
-## 📂 Structure du Projet
+## 📏 Protocole d'évaluation
+
+* **Déduplication avant le découpage** : casse et espaces ignorés ; les textes portant deux labels différents sont retirés.
+* **Découpage stratifié 70 / 15 / 15** (graine 42) : entraînement, validation, test.
+* La **validation** choisit la meilleure époque (F1 macro) ; le **test** ne sert qu'à l'évaluation finale.
+* **Métriques** : accuracy, F1 macro, F1 pondéré, précision et rappel macro, rapport par classe, matrice de confusion.
+* **Baseline** : TF-IDF sur n-grammes de caractères (2 à 5) et régression logistique, sur le même découpage.
+
+Les résultats chiffrés seront publiés ici après l'exécution complète du notebook.
+
+> Le dépôt TunBERT du Hub nomme les poids de l'encodeur `BertModel.*`, alors que `transformers` attend `bert.*`. Chargé tel quel, le modèle part d'une initialisation aléatoire. Le notebook renomme ces poids et vérifie qu'ils sont bien chargés.
+
+## 📂 Structure
 
 ```text
 tiktak-nlp-lab/
-│
-├── 📂 data/ (Non versionné)
-│   ├── raw/           # Données brutes de l'entreprise (CSV sale)
-│   ├── manual/        # Données de démarrage écrites à la main (Propre)
-│   └── processed/     # Dataset final (Gold Standard) après nettoyage
-│
-├── 📂 models/ (Non versionné)
-│   ├── v0_bootstrap/  # Modèle prototype (faible précision)
-│   └── v1_final/      # Modèle de production (haute précision)
-│
-├── 📂 notebooks/
-│   ├── 01_bootstrap.ipynb  # Création du V0
-│   ├── 02_labeling.ipynb   # Nettoyage & Active Learning
-│   ├── 03_training.ipynb   # Création du V1
-│   └── 04_testing.ipynb    # Validation & Crash Test
-│
-└── 📂 src/
-    └── cleaning.py    # Scripts d'anonymisation (RGPD) et nettoyage regex
+├── notebooks/
+│   └── tunbert_v3_corrected.ipynb   # Entraînement et évaluation
+├── src/
+│   ├── cleaning/clean_real_data.py  # Nettoyage et anonymisation des messages réels
+│   ├── generate_dataset.py          # Génération d'exemples synthétiques
+│   ├── split.py                     # Déduplication et découpage
+│   ├── metrics.py                   # Métriques
+│   ├── baseline.py                  # Baseline TF-IDF
+│   ├── api.py                       # API d'inférence (FastAPI)
+│   └── test_api.py                  # Client de test de l'API
+├── tests/                           # Tests (pytest)
+├── data/                            # Non versionné
+└── models/                          # Non versionné
 ```
 
-## 🚀 Installation & Démarrage
+## 🚀 Installation
 
-### 1. Préparer l'environnement
-Assurez-vous d'avoir Python 3.9+ installé sur votre machine.
+Python 3.10 ou plus récent.
 
 ```bash
-# Créer un environnement virtuel (optionnel mais recommandé)
-python -m venv venv
-source venv/bin/activate  # Sur Windows : venv\Scripts\activate
-
-# Installer les dépendances
+python -m venv .venv
+.venv\Scripts\activate          # Linux / macOS : source .venv/bin/activate
 pip install -r requirements.txt
+pytest
 ```
 
-### 2. Lancer le Labo
-Vous pouvez ouvrir les notebooks via Jupyter Lab ou directement dans votre IDE (PyCharm/VSCode).
+## 🔁 Reproduire l'entraînement
+
+Le jeu de données n'est pas publié (voir plus bas). Il est attendu dans `data/manual/merged_all_datasets.json`, sous la forme d'une liste d'objets `{"text": ..., "label": ...}`.
+
+**Sur Google Colab (GPU T4)** : ouvrir le notebook, `Exécution > Tout exécuter`, puis fournir le fichier de données à la demande.
+
+**En local** (GPU recommandé, avec une version de `torch` compatible CUDA) :
 
 ```bash
-jupyter lab
+jupyter nbconvert --to notebook --execute --inplace notebooks/tunbert_v3_corrected.ipynb
 ```
 
-### 3. Lancer l'API (FastAPI)
-Pour lancer le serveur d'inférence :
+Le modèle est enregistré dans `models/tunbert_v3/` et les résultats dans `reports/`.
+
+### Préparation des données
 
 ```bash
-.\.venv\Scripts\uvicorn src.api:app --reload
+# Nettoyer et anonymiser un export de messages (colonne "text")
+python src/cleaning/clean_real_data.py --input data/raw/tiktak_raw_148k.csv --output data/cleaned/tiktak_cleaned.csv
+
+# Générer des exemples synthétiques (7 des 15 intentions) dans data/manual/train_augmented.json
+python src/generate_dataset.py
 ```
 
-L'API sera accessible sur http://127.0.0.1:8000/docs
+Ces deux scripts ne reconstruisent pas à eux seuls le jeu final, qui inclut aussi des exemples préparés et étiquetés hors de ce dépôt.
 
+## 🌐 API d'inférence
 
-## ⚙️ Workflow (Ordre d'exécution)
-Pour reproduire les résultats, suivez strictement cet ordre :
+Avec un modèle présent dans `models/tunbert_v3/` :
 
-### Étape 0 : Préparation
-Placez le fichier brut de l'entreprise `tiktak.csv` dans le dossier `data/raw/`.
+```bash
+uvicorn src.api:app --reload
+```
 
-Placez vos fichiers JSON manuels dans `data/manual/`.
+Documentation interactive : http://127.0.0.1:8000/docs
 
-### Étape 1 : Le Bootstrap
-Exécutez `notebooks/01_bootstrap.ipynb`.
+## ⚠️ Limites
 
-**Objectif :** Créer un "premier cerveau" (Modèle V0) capable de comprendre les intentions de base.
+* Le jeu mêle des messages réels et des exemples écrits ou générés : les scores ne garantissent pas la même performance sur du trafic réel.
+* Les messages réels viennent d'une seule entreprise et d'un seul domaine (e-commerce).
+* Rien ne garantit que TunBERT soit adapté à l'arabizi : la comparaison avec la baseline sert à le mesurer.
 
-### Étape 2 : Active Learning & Nettoyage
-Exécutez `notebooks/02_labeling.ipynb`.
+## 🛡️ Confidentialité
 
-**Objectif :** Le script nettoie le CSV et utilise le Modèle V0 pour pré-étiqueter les données.
-
-> ⚠️ **ACTION REQUISE :** Un fichier JSON sera généré dans `data/processed/`. Vous devez l'ouvrir et corriger manuellement les labels marqués comme `CHECK_ME` ou erronés. Sauvegardez le résultat sous `tiktak_gold.json`.
-
-### Étape 3 : Entraînement Final
-Exécutez `notebooks/03_training.ipynb`.
-
-**Objectif :** Fusionner les données manuelles et réelles pour entraîner le modèle final (V1).
-
-### Étape 4 : Validation
-Exécutez `notebooks/04_testing.ipynb`.
-
-**Objectif :** Tester le modèle sur des phrases pièges et valider sa robustesse avant le déploiement.
-
-## 🛡️ Confidentialité & RGPD
-Ce projet manipule des données clients réelles. Un module de sécurité (`src/cleaning.py`) est intégré pour l'anonymisation automatique.
-
-Le script masque automatiquement :
-*   📞 Les numéros de téléphone (Formats tunisiens : 8 chiffres, +216, espacés...).
-*   📍 Les adresses et noms de villes (Tunis, Sousse, Sfax, etc.).
-*   👤 Les informations personnelles identifiables (PII) détectées par motifs.
-
-## 🛠️ Technologies Utilisées
-*   Hugging Face Transformers (TunBERT)
-*   PyTorch
-*   Pandas & Scikit-learn
-*   Datasets (Hugging Face)
+Les messages viennent de vrais clients : ni les données ni les modèles ne sont versionnés. Le script de nettoyage masque certains numéros de téléphone, adresses et noms à l'aide d'expressions régulières. Cette anonymisation est **partielle** : les fichiers nettoyés restent confidentiels.
 
 ---
-*Projet PFE - Année Universitaire 2026*
+*Projet PFE - Année universitaire 2026*
