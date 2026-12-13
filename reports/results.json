@@ -1,0 +1,357 @@
+{
+  "commit": "2ef5022",
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "datasets": "5.2.0",
+    "accelerate": "1.12.0",
+    "huggingface_hub": "1.33.0",
+    "transformers": "5.0.0",
+    "scikit-learn": "1.6.1"
+  },
+  "deduplication": {
+    "raw_rows": 49619,
+    "conflicting_texts": 8,
+    "conflicting_rows": 26,
+    "duplicate_rows": 11371,
+    "rows": 38222
+  },
+  "old_split_leakage": 0.34028617492946395,
+  "classes": [
+    "ASK_ADVICE",
+    "ASK_AVAILABILITY",
+    "ASK_DELIVERY",
+    "ASK_DETAILS",
+    "ASK_DISCOUNT",
+    "ASK_LOCATION",
+    "ASK_PRICE",
+    "CANCEL_ORDER",
+    "COMPLAINT",
+    "CONFIRM_DENY",
+    "GREETING",
+    "INFORM_INFO",
+    "NOISE",
+    "ORDER_PRODUCT",
+    "TRACK_ORDER"
+  ],
+  "class_distribution": {
+    "train": {
+      "ASK_ADVICE": 724,
+      "ASK_AVAILABILITY": 3442,
+      "ASK_DELIVERY": 1497,
+      "ASK_DETAILS": 1837,
+      "ASK_DISCOUNT": 582,
+      "ASK_LOCATION": 642,
+      "ASK_PRICE": 2824,
+      "CANCEL_ORDER": 1176,
+      "COMPLAINT": 918,
+      "CONFIRM_DENY": 1496,
+      "GREETING": 1374,
+      "INFORM_INFO": 3750,
+      "NOISE": 409,
+      "ORDER_PRODUCT": 5297,
+      "TRACK_ORDER": 787
+    },
+    "validation": {
+      "ASK_ADVICE": 155,
+      "ASK_AVAILABILITY": 737,
+      "ASK_DELIVERY": 321,
+      "ASK_DETAILS": 393,
+      "ASK_DISCOUNT": 125,
+      "ASK_LOCATION": 138,
+      "ASK_PRICE": 605,
+      "CANCEL_ORDER": 253,
+      "COMPLAINT": 197,
+      "CONFIRM_DENY": 320,
+      "GREETING": 294,
+      "INFORM_INFO": 803,
+      "NOISE": 88,
+      "ORDER_PRODUCT": 1135,
+      "TRACK_ORDER": 169
+    },
+    "test": {
+      "ASK_ADVICE": 155,
+      "ASK_AVAILABILITY": 738,
+      "ASK_DELIVERY": 321,
+      "ASK_DETAILS": 394,
+      "ASK_DISCOUNT": 124,
+      "ASK_LOCATION": 138,
+      "ASK_PRICE": 605,
+      "CANCEL_ORDER": 252,
+      "COMPLAINT": 196,
+      "CONFIRM_DENY": 321,
+      "GREETING": 295,
+      "INFORM_INFO": 804,
+      "NOISE": 88,
+      "ORDER_PRODUCT": 1135,
+      "TRACK_ORDER": 168
+    }
+  },
+  "tunbert": {
+    "date": "2026-12-13",
+    "seed": 42,
+    "split_sizes": {
+      "train": 26755,
+      "validation": 5733,
+      "test": 5734
+    },
+    "n_classes": 15,
+    "accuracy": 0.7370073247296826,
+    "f1_macro": 0.6576789595846708,
+    "f1_weighted": 0.7252864334369222,
+    "precision_macro": 0.6861998275471322,
+    "recall_macro": 0.6446573809683638,
+    "report": {
+      "ASK_ADVICE": {
+        "precision": 0.8461538461538461,
+        "recall": 0.8516129032258064,
+        "f1-score": 0.8488745980707395,
+        "support": 155.0
+      },
+      "ASK_AVAILABILITY": {
+        "precision": 0.7669270833333334,
+        "recall": 0.7981029810298103,
+        "f1-score": 0.7822045152722443,
+        "support": 738.0
+      },
+      "ASK_DELIVERY": {
+        "precision": 0.8523985239852399,
+        "recall": 0.719626168224299,
+        "f1-score": 0.7804054054054054,
+        "support": 321.0
+      },
+      "ASK_DETAILS": {
+        "precision": 0.7686170212765957,
+        "recall": 0.733502538071066,
+        "f1-score": 0.7506493506493507,
+        "support": 394.0
+      },
+      "ASK_DISCOUNT": {
+        "precision": 0.9029126213592233,
+        "recall": 0.75,
+        "f1-score": 0.8193832599118943,
+        "support": 124.0
+      },
+      "ASK_LOCATION": {
+        "precision": 0.7416666666666667,
+        "recall": 0.644927536231884,
+        "f1-score": 0.689922480620155,
+        "support": 138.0
+      },
+      "ASK_PRICE": {
+        "precision": 0.819047619047619,
+        "recall": 0.7107438016528925,
+        "f1-score": 0.7610619469026548,
+        "support": 605.0
+      },
+      "CANCEL_ORDER": {
+        "precision": 0.6712962962962963,
+        "recall": 0.5753968253968254,
+        "f1-score": 0.6196581196581197,
+        "support": 252.0
+      },
+      "COMPLAINT": {
+        "precision": 0.5641025641025641,
+        "recall": 0.22448979591836735,
+        "f1-score": 0.32116788321167883,
+        "support": 196.0
+      },
+      "CONFIRM_DENY": {
+        "precision": 0.4684931506849315,
+        "recall": 0.5327102803738317,
+        "f1-score": 0.49854227405247814,
+        "support": 321.0
+      },
+      "GREETING": {
+        "precision": 0.6196078431372549,
+        "recall": 0.535593220338983,
+        "f1-score": 0.5745454545454546,
+        "support": 295.0
+      },
+      "INFORM_INFO": {
+        "precision": 0.6564729867482161,
+        "recall": 0.8009950248756219,
+        "f1-score": 0.7215686274509804,
+        "support": 804.0
+      },
+      "NOISE": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 88.0
+      },
+      "ORDER_PRODUCT": {
+        "precision": 0.7934621099554234,
+        "recall": 0.9409691629955947,
+        "f1-score": 0.8609431680773881,
+        "support": 1135.0
+      },
+      "TRACK_ORDER": {
+        "precision": 0.8218390804597702,
+        "recall": 0.8511904761904762,
+        "f1-score": 0.8362573099415205,
+        "support": 168.0
+      }
+    },
+    "best_validation_f1_macro": 0.6545949398017525,
+    "hyperparameters": {
+      "model": "tunis-ai/TunBERT",
+      "revision": "91c6ed800acf2521ffbe311f6f0180ab528c9a94",
+      "epochs": 4,
+      "batch_size": 32,
+      "learning_rate": 3e-05,
+      "max_length": 64,
+      "warmup_ratio": 0.06,
+      "label_smoothing": 0.1,
+      "weight_decay": 0.01
+    }
+  },
+  "baseline": {
+    "date": "2026-12-13",
+    "seed": 42,
+    "split_sizes": {
+      "train": 26755,
+      "validation": 5733,
+      "test": 5734
+    },
+    "n_classes": 15,
+    "accuracy": 0.8637949075688873,
+    "f1_macro": 0.8582369261501658,
+    "f1_weighted": 0.8633620681421489,
+    "precision_macro": 0.9168112331164641,
+    "recall_macro": 0.8241757245874495,
+    "report": {
+      "ASK_ADVICE": {
+        "precision": 0.993006993006993,
+        "recall": 0.9161290322580645,
+        "f1-score": 0.9530201342281879,
+        "support": 155.0
+      },
+      "ASK_AVAILABILITY": {
+        "precision": 0.9030390738060782,
+        "recall": 0.8455284552845529,
+        "f1-score": 0.8733379986004198,
+        "support": 738.0
+      },
+      "ASK_DELIVERY": {
+        "precision": 0.9377049180327869,
+        "recall": 0.8909657320872274,
+        "f1-score": 0.9137380191693291,
+        "support": 321.0
+      },
+      "ASK_DETAILS": {
+        "precision": 0.8788659793814433,
+        "recall": 0.8654822335025381,
+        "f1-score": 0.8721227621483376,
+        "support": 394.0
+      },
+      "ASK_DISCOUNT": {
+        "precision": 1.0,
+        "recall": 0.9274193548387096,
+        "f1-score": 0.9623430962343096,
+        "support": 124.0
+      },
+      "ASK_LOCATION": {
+        "precision": 0.9769230769230769,
+        "recall": 0.9202898550724637,
+        "f1-score": 0.9477611940298507,
+        "support": 138.0
+      },
+      "ASK_PRICE": {
+        "precision": 0.928695652173913,
+        "recall": 0.8826446280991735,
+        "f1-score": 0.9050847457627119,
+        "support": 605.0
+      },
+      "CANCEL_ORDER": {
+        "precision": 0.9389671361502347,
+        "recall": 0.7936507936507936,
+        "f1-score": 0.8602150537634409,
+        "support": 252.0
+      },
+      "COMPLAINT": {
+        "precision": 0.9069767441860465,
+        "recall": 0.5969387755102041,
+        "f1-score": 0.72,
+        "support": 196.0
+      },
+      "CONFIRM_DENY": {
+        "precision": 0.8830188679245283,
+        "recall": 0.7289719626168224,
+        "f1-score": 0.7986348122866894,
+        "support": 321.0
+      },
+      "GREETING": {
+        "precision": 0.9632352941176471,
+        "recall": 0.888135593220339,
+        "f1-score": 0.9241622574955908,
+        "support": 295.0
+      },
+      "INFORM_INFO": {
+        "precision": 0.692822966507177,
+        "recall": 0.900497512437811,
+        "f1-score": 0.7831260140616549,
+        "support": 804.0
+      },
+      "NOISE": {
+        "precision": 0.9459459459459459,
+        "recall": 0.3977272727272727,
+        "f1-score": 0.56,
+        "support": 88.0
+      },
+      "ORDER_PRODUCT": {
+        "precision": 0.836078431372549,
+        "recall": 0.9392070484581497,
+        "f1-score": 0.8846473029045643,
+        "support": 1135.0
+      },
+      "TRACK_ORDER": {
+        "precision": 0.9668874172185431,
+        "recall": 0.8690476190476191,
+        "f1-score": 0.9153605015673981,
+        "support": 168.0
+      }
+    },
+    "hyperparameters": {
+      "analyzer": "char_wb",
+      "ngram_range": [
+        2,
+        5
+      ],
+      "C": 1.0,
+      "max_iter": 1000
+    }
+  },
+  "top_confusions": [
+    {
+      "true": "CONFIRM_DENY",
+      "predicted": "INFORM_INFO",
+      "count": 97,
+      "true_support": 321
+    },
+    {
+      "true": "GREETING",
+      "predicted": "CONFIRM_DENY",
+      "count": 56,
+      "true_support": 295
+    },
+    {
+      "true": "ASK_PRICE",
+      "predicted": "INFORM_INFO",
+      "count": 48,
+      "true_support": 605
+    },
+    {
+      "true": "INFORM_INFO",
+      "predicted": "ASK_AVAILABILITY",
+      "count": 46,
+      "true_support": 804
+    },
+    {
+      "true": "ASK_AVAILABILITY",
+      "predicted": "ORDER_PRODUCT",
+      "count": 44,
+      "true_support": 738
+    }
+  ]
+}
