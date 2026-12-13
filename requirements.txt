@@ -1,8 +1,8 @@
 # --- Deep Learning & NLP ---
 torch               # Le moteur de calcul (PyTorch)
 transformers==5.0.0     # Pour utiliser TunBERT (Hugging Face)
-datasets            # Pour gérer les données facilement
-accelerate          # Optimisation de l'entraînement (Requis par Trainer)
+datasets==5.2.0     # Pour gérer les données facilement
+accelerate==1.12.0  # Optimisation de l'entraînement (Requis par Trainer)
 evaluate            # Pour calculer la précision (Accuracy)
 
 # --- Data Science ---

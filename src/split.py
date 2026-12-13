@@ -1,9 +1,14 @@
 from sklearn.model_selection import train_test_split
 
 
+def normalize(texts):
+    """Clé de comparaison : casse et espaces ignorés."""
+    return texts.str.lower().str.split().str.join(" ")
+
+
 def deduplicate(df):
     """Retire les textes aux labels contradictoires puis les doublons (casse et espaces ignorés)."""
-    key = df["text"].str.lower().str.split().str.join(" ")
+    key = normalize(df["text"])
     conflicting = df.groupby(key)["label"].transform("nunique") > 1
     keep = ~conflicting & ~key.duplicated()
     clean = df[keep].reset_index(drop=True)
