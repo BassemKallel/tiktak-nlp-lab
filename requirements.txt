@@ -1,6 +1,6 @@
 # --- Deep Learning & NLP ---
 torch               # Le moteur de calcul (PyTorch)
-transformers        # Pour utiliser TunBERT (Hugging Face)
+transformers==5.0.0     # Pour utiliser TunBERT (Hugging Face)
 datasets            # Pour gérer les données facilement
 accelerate          # Optimisation de l'entraînement (Requis par Trainer)
 evaluate            # Pour calculer la précision (Accuracy)
@@ -8,7 +8,9 @@ evaluate            # Pour calculer la précision (Accuracy)
 # --- Data Science ---
 pandas              # Pour lire les CSV et manipuler les tableaux
 numpy               # Calculs mathématiques de base
-scikit-learn        # Pour diviser train/test et métriques
+scikit-learn        # Découpage, métriques et baseline
+matplotlib          # Matrice de confusion
+pytest              # Tests
 
 # --- Utilitaires ---
 tqdm                # Barres de progression
