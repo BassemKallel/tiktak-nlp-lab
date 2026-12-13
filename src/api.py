@@ -5,10 +5,10 @@ import torch
 import os
 
 # --- Configuration ---
-MODEL_PATH = "models/tunbert_v2" # Adjust if relative path differs
+MODEL_PATH = "models/tunbert_v3"  # produit par le notebook d'entraînement
 DEVICE = 0 if torch.cuda.is_available() else -1
 
-app = FastAPI(title="TunBERT v2 Intent Classifier", version="1.0.0")
+app = FastAPI(title="TunBERT Intent Classifier", version="1.0.0")
 
 # --- Global Model Variable ---
 classifier = None
