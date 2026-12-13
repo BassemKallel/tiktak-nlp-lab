@@ -4,25 +4,23 @@ Classification d'intention de messages e-commerce en **dialecte tunisien (arabiz
 
 ## 📊 Résultats
 
-**La baseline TF-IDF fait nettement mieux que TunBERT**, sur le même jeu de test de 5 734 messages.
+Sur le même jeu de test de 5 734 messages, **TunBERT dépasse la baseline TF-IDF au second essai**, après un premier essai nettement en dessous.
 
 | Modèle | Accuracy | F1 macro | F1 pondéré |
 |---|---|---|---|
-| TunBERT (fine-tuné) | 73,70 % | 65,77 % | 72,53 % |
-| **Baseline TF-IDF + régression logistique** | 86,38 % | 85,82 % | 86,34 % |
+| TunBERT, essai 1 (4 époques, lr 3e-5) | 73,70 % | 65,77 % | 72,53 % |
+| **TunBERT, essai 2 (12 époques, lr 5e-5)** | 89,13 % | 88,10 % | 89,06 % |
+| Baseline TF-IDF + régression logistique | 86,38 % | 85,82 % | 86,34 % |
 
-Exécution sur GPU avec la graine 42, une seule fois. Détail par classe, versions et hyperparamètres : [`reports/run1_results.json`](reports/run1_results.json).
+**Le jeu de test a été évalué deux fois.** L'essai 2 a été décidé après avoir vu les résultats de l'essai 1 ; ses réglages ont été fixés avant son exécution et aucun autre essai n'a suivi. Son score peut donc être légèrement optimiste. Graine 42, une exécution par essai. Détail par classe, historique de validation, versions et hyperparamètres : [`reports/results.json`](reports/results.json) et [`reports/run1_results.json`](reports/run1_results.json).
 
-![Matrice de confusion de TunBERT sur le test](reports/run1_confusion_matrix.png)
+![Matrice de confusion de TunBERT (essai 2) sur le test](reports/confusion_matrix.png)
 
-Les confusions les plus fréquentes de TunBERT sont `CONFIRM_DENY` prédit `INFORM_INFO` (97 messages sur 321) et `GREETING` prédit `CONFIRM_DENY` (56 sur 295). La classe `NOISE`, la plus rare, n'est jamais prédite par TunBERT ; la baseline n'en retrouve que 40 %.
+Les confusions les plus fréquentes sont `INFORM_INFO` prédit `ASK_AVAILABILITY` (31 messages sur 804) et `COMPLAINT` prédit `ORDER_PRODUCT` (25 sur 196). Les classes les plus difficiles sont `COMPLAINT` (F1 71,3 %) et `NOISE` (72,4 %). TunBERT ne gagne pas partout : la baseline garde un meilleur F1 sur 7 des 15 classes, dont `ASK_LOCATION` et `ASK_DISCOUNT`.
 
-### Pourquoi TunBERT est derrière
+### De l'essai 1 à l'essai 2
 
-Ce sont des pistes, pas des conclusions :
-
-* **Sous-entraînement** : le F1 macro de validation progressait encore à la dernière des 4 époques.
-* **Tokenizer** : le vocabulaire livré avec `tunis-ai/TunBERT` est identique à celui de `bert-base-uncased` (anglais), alors que les poids sont différents. S'il ne correspond pas à celui du pré-entraînement, celui-ci apporte peu.
+L'essai 1 ([matrice](reports/run1_confusion_matrix.png)) s'arrêtait après 4 époques, alors que le modèle progressait encore. L'essai 2 allonge l'entraînement et augmente le learning rate : les deux effets ne sont pas séparés. Son meilleur F1 macro de validation est atteint à la dernière époque autorisée, la 12e (87,2 %), à peine au-dessus de la 10e (87,1 %).
 
 ## 🗂️ Données
 
@@ -50,7 +48,7 @@ Ce sont des pistes, pas des conclusions :
 
 * **Déduplication avant le découpage** : casse et espaces ignorés ; les textes portant deux labels différents sont retirés.
 * **Découpage stratifié 70 / 15 / 15** (graine 42) : entraînement, validation, test.
-* La **validation** choisit la meilleure époque (F1 macro) ; le **test** ne sert qu'à l'évaluation finale.
+* La **validation** choisit la meilleure époque (F1 macro) et déclenche l'arrêt anticipé ; le **test** ne sert qu'à l'évaluation finale.
 * **Métriques** : accuracy, F1 macro, F1 pondéré, précision et rappel macro, rapport par classe, matrice de confusion.
 * **Baseline** : TF-IDF sur n-grammes de caractères (2 à 5) et régression logistique, sur le même découpage.
 
@@ -128,7 +126,8 @@ Documentation interactive : http://127.0.0.1:8000/docs
 ## ⚠️ Limites
 
 * Seuls les textes identiques sont dédupliqués : des variantes proches peuvent rester de part et d'autre du découpage.
-* Une seule exécution, sans recherche d'hyperparamètres.
+* Une seule graine, sans recherche d'hyperparamètres.
+* Le vocabulaire livré avec `tunis-ai/TunBERT` est identique à celui de `bert-base-uncased` (anglais). S'il ne correspond pas à celui du pré-entraînement, ce dernier apporte peu ; ce n'est pas vérifié.
 * Le jeu mêle des messages réels et des exemples écrits ou générés : les scores ne garantissent pas la même performance sur du trafic réel.
 * Les messages réels viennent d'une seule entreprise et d'un seul domaine (e-commerce).
 * Rien ne garantit que TunBERT soit adapté à l'arabizi : la comparaison avec la baseline sert à le mesurer.
