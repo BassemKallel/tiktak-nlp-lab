@@ -56,6 +56,16 @@ Vous pouvez ouvrir les notebooks via Jupyter Lab ou directement dans votre IDE (
 jupyter lab
 ```
 
+### 3. Lancer l'API (FastAPI)
+Pour lancer le serveur d'inférence :
+
+```bash
+.\.venv\Scripts\uvicorn src.api:app --reload
+```
+
+L'API sera accessible sur http://127.0.0.1:8000/docs
+
+
 ## ⚙️ Workflow (Ordre d'exécution)
 Pour reproduire les résultats, suivez strictement cet ordre :
 
