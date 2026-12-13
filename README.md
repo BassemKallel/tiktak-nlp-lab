@@ -1,10 +1,50 @@
 # 🧪 TikTak NLP Lab
 
-Classification d'intention de messages e-commerce en **dialecte tunisien (arabizi)**, par fine-tuning de [TunBERT](https://huggingface.co/tunis-ai/TunBERT).
+Classification d'intention de messages e-commerce en **dialecte tunisien (arabizi)**, comparant un fine-tuning de [TunBERT](https://huggingface.co/tunis-ai/TunBERT) à une baseline TF-IDF.
 
-## 🎯 Les 15 intentions
+## 📊 Résultats
 
-`ASK_ADVICE` · `ASK_AVAILABILITY` · `ASK_DELIVERY` · `ASK_DETAILS` · `ASK_DISCOUNT` · `ASK_LOCATION` · `ASK_PRICE` · `CANCEL_ORDER` · `COMPLAINT` · `CONFIRM_DENY` · `GREETING` · `INFORM_INFO` · `NOISE` · `ORDER_PRODUCT` · `TRACK_ORDER`
+**La baseline TF-IDF fait nettement mieux que TunBERT**, sur le même jeu de test de 5 734 messages.
+
+| Modèle | Accuracy | F1 macro | F1 pondéré |
+|---|---|---|---|
+| TunBERT (fine-tuné) | 73,70 % | 65,77 % | 72,53 % |
+| **Baseline TF-IDF + régression logistique** | 86,38 % | 85,82 % | 86,34 % |
+
+Exécution sur GPU avec la graine 42, une seule fois. Détail par classe, versions et hyperparamètres : [`reports/results.json`](reports/results.json).
+
+![Matrice de confusion de TunBERT sur le test](reports/confusion_matrix.png)
+
+Les confusions les plus fréquentes de TunBERT sont `CONFIRM_DENY` prédit `INFORM_INFO` (97 messages sur 321) et `GREETING` prédit `CONFIRM_DENY` (56 sur 295). La classe `NOISE`, la plus rare, n'est jamais prédite par TunBERT ; la baseline n'en retrouve que 40 %.
+
+### Pourquoi TunBERT est derrière
+
+Ce sont des pistes, pas des conclusions :
+
+* **Sous-entraînement** : le F1 macro de validation progressait encore à la dernière des 4 époques.
+* **Tokenizer** : le vocabulaire livré avec `tunis-ai/TunBERT` est identique à celui de `bert-base-uncased` (anglais), alors que les poids sont différents. S'il ne correspond pas à celui du pré-entraînement, celui-ci apporte peu.
+
+## 🗂️ Données
+
+49 619 lignes au départ, 38 222 après retrait de 11 371 doublons et de 26 lignes dont le texte portait deux labels (8 textes).
+
+| Intention | Train (26 755) | Validation (5 733) | Test (5 734) | Part |
+|---|---|---|---|---|
+| `ASK_ADVICE` | 724 | 155 | 155 | 2,7 % |
+| `ASK_AVAILABILITY` | 3 442 | 737 | 738 | 12,9 % |
+| `ASK_DELIVERY` | 1 497 | 321 | 321 | 5,6 % |
+| `ASK_DETAILS` | 1 837 | 393 | 394 | 6,9 % |
+| `ASK_DISCOUNT` | 582 | 125 | 124 | 2,2 % |
+| `ASK_LOCATION` | 642 | 138 | 138 | 2,4 % |
+| `ASK_PRICE` | 2 824 | 605 | 605 | 10,6 % |
+| `CANCEL_ORDER` | 1 176 | 253 | 252 | 4,4 % |
+| `COMPLAINT` | 918 | 197 | 196 | 3,4 % |
+| `CONFIRM_DENY` | 1 496 | 320 | 321 | 5,6 % |
+| `GREETING` | 1 374 | 294 | 295 | 5,1 % |
+| `INFORM_INFO` | 3 750 | 803 | 804 | 14,0 % |
+| `NOISE` | 409 | 88 | 88 | 1,5 % |
+| `ORDER_PRODUCT` | 5 297 | 1 135 | 1 135 | 19,8 % |
+| `TRACK_ORDER` | 787 | 169 | 168 | 2,9 % |
 
 ## 📏 Protocole d'évaluation
 
@@ -14,7 +54,7 @@ Classification d'intention de messages e-commerce en **dialecte tunisien (arabiz
 * **Métriques** : accuracy, F1 macro, F1 pondéré, précision et rappel macro, rapport par classe, matrice de confusion.
 * **Baseline** : TF-IDF sur n-grammes de caractères (2 à 5) et régression logistique, sur le même découpage.
 
-Les résultats chiffrés seront publiés ici après l'exécution complète du notebook.
+Avec l'ancien protocole (80/20 aléatoire, doublons conservés), 34,0 % des textes de test étaient déjà dans l'entraînement : ses scores n'étaient pas fiables.
 
 > Le dépôt TunBERT du Hub nomme les poids de l'encodeur `BertModel.*`, alors que `transformers` attend `bert.*`. Chargé tel quel, le modèle part d'une initialisation aléatoire. Le notebook renomme ces poids et vérifie qu'ils sont bien chargés.
 
@@ -32,6 +72,7 @@ tiktak-nlp-lab/
 │   ├── baseline.py                  # Baseline TF-IDF
 │   ├── api.py                       # API d'inférence (FastAPI)
 │   └── test_api.py                  # Client de test de l'API
+├── reports/                         # Résultats agrégés et matrice de confusion
 ├── tests/                           # Tests (pytest)
 ├── data/                            # Non versionné
 └── models/                          # Non versionné
@@ -86,6 +127,8 @@ Documentation interactive : http://127.0.0.1:8000/docs
 
 ## ⚠️ Limites
 
+* Seuls les textes identiques sont dédupliqués : des variantes proches peuvent rester de part et d'autre du découpage.
+* Une seule exécution, sans recherche d'hyperparamètres.
 * Le jeu mêle des messages réels et des exemples écrits ou générés : les scores ne garantissent pas la même performance sur du trafic réel.
 * Les messages réels viennent d'une seule entreprise et d'un seul domaine (e-commerce).
 * Rien ne garantit que TunBERT soit adapté à l'arabizi : la comparaison avec la baseline sert à le mesurer.
